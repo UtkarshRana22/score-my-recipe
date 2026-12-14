@@ -1,13 +1,17 @@
 """Calls to openfoodfacts API"""
 
 from typing import Iterable, Optional
+
 import asyncio
 
 from async_lru import alru_cache as async_cache
 import openfoodfacts
+import openfoodfacts.api as off_api_module
 import openfoodfacts.taxonomy as taxonomy
 
-from api.types import OFFIngredient
+import api.exceptions as exceptions
+import api.types as types
+from api.types import OFFEnvironmentalImpactResponse, OFFIngredient
 from api.settings import OpenFoodFactsEnvironments, get_settings
 
 USER_AGENT = "Score-my-recipe - openfoodfacts"
@@ -21,10 +25,27 @@ def off_env_setting(off_env: OpenFoodFactsEnvironments) -> openfoodfacts.Environ
         return openfoodfacts.Environment.org
 
 
+def _off_credentials() -> tuple[Optional[str], Optional[str]]:
+    """The OFF ``(username, password)`` credentials, when both are configured.
+
+    The SDK requires them together (see ``APIConfig.check_credentials``) and
+    injects them into the JSON body of write requests (as the OFF API expects).
+    We only return them when both are set, so an unconfigured server does not
+    fail on startup; the authenticated call then simply fails later.
+    """
+    settings = get_settings()
+    if settings.off_user and settings.off_password:
+        return settings.off_user, settings.off_password
+    return None, None
+
+
+_off_user, _off_password = _off_credentials()
 off_api = openfoodfacts.API(
     user_agent=USER_AGENT,
     version="v3",
     environment=off_env_setting(get_settings().openfoodfacts_env),
+    username=_off_user,
+    password=_off_password,
 )
 
 
@@ -49,6 +70,102 @@ async def parse_text(text: str, lang: str) -> list[OFFIngredient]:
     # TODO: change openfoodfacts package to be able to use async ?
     ingredients_data = await asyncio.to_thread(off_api.product.parse_ingredients, text, lang)
     return [OFFIngredient(**ingredient) for ingredient in ingredients_data]
+
+
+# The product services we ask OFF for: extend the ingredients (adds taxonomy,
+# ciqual and ecobalyse matches we may use later), estimate their percentages
+# (required by ecobalyse) and estimate the environmental impact.
+ENVIRONMENTAL_IMPACT_SERVICES = [
+    "extend_ingredients",
+    "estimate_ingredients_percent",
+    "estimate_environmental_impact",
+]
+ENVIRONMENTAL_IMPACT_FIELDS = ["ingredients", "environmental_impact", "misc_tags"]
+
+
+def product_service_ingredient(ingredient: types.RecipeIngredientInput) -> dict:
+    """Build one ``product.ingredients[]`` entry for the ``product_services`` call.
+
+    We send taxonomy ids when the ingredient is matched, and fall back to the
+    free-text name otherwise: OFF cannot match it, but still counts its mass
+    towards the coverage (so a recipe mostly of unmatched ingredients is
+    correctly skipped). Labels and origins are dropped when not in a taxonomy.
+    """
+    codified = ingredient.codified_ingredient
+    entry: dict = {
+        "id": codified.id if codified is not None else ingredient.name,
+        "quantity_g": ingredient.weight,
+    }
+    label_ids = [label.id for label in ingredient.labels if label.id is not None]
+    if label_ids:
+        entry["labels"] = ",".join(label_ids)
+    if ingredient.origin is not None and ingredient.origin.id is not None:
+        entry["origins"] = ingredient.origin.id
+    return entry
+
+
+def build_environmental_impact_body(
+    ingredients: list[types.RecipeIngredientInput], total_mass_g: float
+) -> dict:
+    """Build the JSON body of the ``POST /api/v3/product_services`` call.
+
+    The ingredient ids are language-neutral, so ``lc`` is always ``en``. The
+    product quantity is sent as a number of grams (OFF needs it to turn the
+    per-100 values into a per-product score).
+    """
+    return {
+        "lc": "en",
+        "services": ENVIRONMENTAL_IMPACT_SERVICES,
+        "fields": ENVIRONMENTAL_IMPACT_FIELDS,
+        "product": {
+            "lc": "en",
+            "product_quantity": total_mass_g,
+            "product_quantity_unit": "g",
+            "ingredients": [product_service_ingredient(ingredient) for ingredient in ingredients],
+        },
+    }
+
+
+async def get_environmental_impact(
+    ingredients: list[types.RecipeIngredientInput], total_mass_g: float
+) -> tuple[OFFEnvironmentalImpactResponse, dict]:
+    """Like :func:`get_environmental_impact`, also returning OFF's raw JSON.
+
+    The second item is the response body exactly as decoded from OFF,
+    so callers can expose it for debugging.
+    """
+    url = f"{off_api.product.base_url}/api/v3/product_services"
+    body = build_environmental_impact_body(ingredients, total_mass_g)
+
+    def _call() -> dict:
+        """Send the blocking request through the SDK and return the decoded JSON.
+
+        ``send_json_post_request`` returns the raw ``requests.Response`` (with
+        the credentials injected by the SDK) and raises on non-2xx.
+        """
+        response = off_api_module.send_json_post_request(url, body, off_api.api_config)
+        # ``None`` is only returned when ``return_none_on_404`` is set (we don't).
+        if response is None:
+            raise RuntimeError("OFF returned no response")
+        return response.json()
+
+    try:
+        data = await asyncio.to_thread(_call)
+    except Exception as e:  # noqa: BLE001 - network/HTTP/auth errors are varied
+        raise exceptions.FrImpactOFFError(f"environmental impact request failed: {e}") from e
+
+    try:
+        result = OFFEnvironmentalImpactResponse(**data)
+    except Exception as e:  # noqa: BLE001 - OFF may return an unexpected shape
+        raise exceptions.FrImpactOFFError(
+            f"environmental impact response could not be parsed: {e}"
+        ) from e
+    if result.errors:
+        raise exceptions.FrImpactOFFError(
+            "environmental impact request returned errors: "
+            + "; ".join(str(error) for error in result.errors)
+        )
+    return result, data
 
 
 # type helper, we first have the id, then the label, then the synonyms,
