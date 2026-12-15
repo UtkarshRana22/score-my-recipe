@@ -114,6 +114,7 @@ def patch_units_taxonomy(taxonomy):
     finally:
         units._get_units_entries.cache_clear()
         units._unit_name_to_id.cache_clear()
+        units._unit_symbols.cache_clear()
 
 
 def build_mock_units_taxonomy() -> Taxonomy:
