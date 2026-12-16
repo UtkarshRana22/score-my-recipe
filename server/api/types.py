@@ -1041,6 +1041,7 @@ class GreenScoreRequest(RecipeScoreRequest):
                 {
                     "country": "FR",
                     "accountedWeights": "scorable",
+                    "maxUnscoredWeightRatio": 0.25,
                     "ingredients": [
                         {
                             "id": "i1",
@@ -1068,6 +1069,19 @@ class GreenScoreRequest(RecipeScoreRequest):
             description=score_types.AccountedWeights.__doc__,
         ),
     ] = score_types.AccountedWeights.ONLY_SCORABLE
+
+    max_unscored_weight_ratio: Annotated[
+        float,
+        Field(
+            ge=0,
+            le=1,
+            description=(
+                "Maximum share (0 to 1) of the recipe weight that may be "
+                "non-scorable. Above it, the Green-Score is unknown. "
+                "1 disables the check."
+            ),
+        ),
+    ] = 0.25
 
 
 class ValidationErrorItem(CamelModel):
