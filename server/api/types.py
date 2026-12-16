@@ -1309,11 +1309,15 @@ class GreenScoreResponse(CamelModel):
         Optional[list[Note]],
         Field(
             description="Notes about the recipe-level score computation, "
-            "null when no ingredients have a score. Known ``id`` values:\n\n"
+            "null when there is no score (except the unscored-weight note below). "
+            "Known ``id`` values:\n\n"
             "- ``notes.seasonality.no_fresh_produce``: the recipe has no fresh produce, "
             "so there is no seasonality bonus/malus (no ``params``).\n"
             "- ``notes.seasonality.all_in_season``: all fresh produce is in season, "
-            "maximum seasonality bonus (no ``params``)."
+            "maximum seasonality bonus (no ``params``).\n"
+            "- ``notes.unscored_weight_above_threshold``: too much of the recipe weight "
+            "could not be scored, so the Green-Score is unknown "
+            "(``percent``: unscored share of the weight)."
         ),
     ] = None
     ingredients_notes: Annotated[
