@@ -40,7 +40,7 @@ export async function getMatchingTags(
 	// temporary simulation
 	// Dispatch map of loaders so only the requested taxonomy is fetched,
 	// instead of firing all four requests on every call.
-	const taxonomyLoaders: Record<string, () => Promise<UnitItem[]>> = {
+	const taxonomyLoaders: Record<string, () => Promise<UnitItem[]|TaxonomyItem[]>> = {
 		ingredients: () => getIngredientsTaxonomy(),
 		labels: () => getLabelsTaxonomy(),
 		countries: () => getCountriesTaxonomy(),
