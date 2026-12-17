@@ -414,7 +414,7 @@ async def compute_green_score(
     recipe: types.RecipeInput,
     country: Optional[str] = None,
     accounted_weights: score_types.AccountedWeights = score_types.AccountedWeights.ONLY_SCORABLE,
-    max_unscored_weight_ratio: float = 0.25,
+    max_unscored_weight_ratio: float = 0.1,
 ) -> types.GreenScoreResponse:
     """Compute (for now: gather Agribalyse data for) the green-score of a recipe.
 

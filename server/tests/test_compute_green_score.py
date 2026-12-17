@@ -159,7 +159,7 @@ def _apple_water_taxonomy():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("accounted_weights", list(AccountedWeights))
 async def test_unknown_when_unscored_weight_above_threshold(agribalyse_index, accounted_weights):
-    """50% unscored weight is above the 0.25 default: the score is unknown, with a note."""
+    """50% unscored weight is above the 0.1 default: the score is unknown, with a note."""
     with patch_ingredients_taxonomy(_apple_water_taxonomy()):
         result = await score.compute_green_score(
             [
@@ -180,11 +180,11 @@ async def test_unknown_when_unscored_weight_above_threshold(agribalyse_index, ac
 
 @pytest.mark.asyncio
 async def test_scored_when_unscored_weight_equals_threshold(agribalyse_index):
-    """Exactly 25% unscored weight is not above the threshold: the score is computed."""
+    """Exactly 10% unscored weight is not above the threshold: the score is computed."""
     with patch_ingredients_taxonomy(_apple_water_taxonomy()):
         result = await score.compute_green_score(
             [
-                build_ingredient_obj("i_apple", "apple", "en:apple", weight=300),
+                build_ingredient_obj("i_apple", "apple", "en:apple", weight=900),
                 build_ingredient_obj("i_water", "water", "en:water", weight=100),
             ],
             country="FR",
@@ -194,8 +194,8 @@ async def test_scored_when_unscored_weight_equals_threshold(agribalyse_index):
 
 
 def test_max_unscored_weight_ratio_bounds():
-    """The request ratio defaults to 0.25 and must stay within [0, 1]."""
-    assert types.GreenScoreRequest(ingredients=[]).max_unscored_weight_ratio == 0.25
+    """The request ratio defaults to 0.1 and must stay within [0, 1]."""
+    assert types.GreenScoreRequest(ingredients=[]).max_unscored_weight_ratio == 0.1
     for invalid in (-0.1, 1.1):
         with pytest.raises(ValidationError):
             types.GreenScoreRequest(ingredients=[], max_unscored_weight_ratio=invalid)

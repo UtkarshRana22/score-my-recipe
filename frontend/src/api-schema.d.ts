@@ -788,7 +788,7 @@ export interface components {
 		 *           "weight": 150
 		 *         }
 		 *       ],
-		 *       "maxUnscoredWeightRatio": 0.25
+		 *       "maxUnscoredWeightRatio": 0.1
 		 *     }
 		 */
 		GreenScoreRequest: {
@@ -818,7 +818,7 @@ export interface components {
 			/**
 			 * Maxunscoredweightratio
 			 * @description Maximum share (0 to 1) of the recipe weight that may be non-scorable. Above it, the Green-Score is unknown. 1 disables the check.
-			 * @default 0.25
+			 * @default 0.1
 			 */
 			maxUnscoredWeightRatio: number;
 		};

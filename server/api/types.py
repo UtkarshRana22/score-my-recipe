@@ -1041,7 +1041,7 @@ class GreenScoreRequest(RecipeScoreRequest):
                 {
                     "country": "FR",
                     "accountedWeights": "scorable",
-                    "maxUnscoredWeightRatio": 0.25,
+                    "maxUnscoredWeightRatio": 0.1,
                     "ingredients": [
                         {
                             "id": "i1",
