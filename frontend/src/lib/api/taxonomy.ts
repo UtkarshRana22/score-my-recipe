@@ -6,7 +6,7 @@ import type { TaxonomySuggestionsQuery } from '@openfoodfacts/openfoodfacts-node
 import { OpenFoodFacts } from '@openfoodfacts/openfoodfacts-nodejs';
 import { getLocale } from '$lib/i18n';
 import { offLinks } from '$lib/offLink';
-import type { TaxonomyItem, IngredientSuggestion ,UnitItem} from '$lib/types/ingredient';
+import type { TaxonomyItem, IngredientSuggestion, UnitItem } from '$lib/types/ingredient';
 import type { components } from '../../api-schema';
 import { env } from '$env/dynamic/public';
 
@@ -40,7 +40,7 @@ export async function getMatchingTags(
 	// temporary simulation
 	// Dispatch map of loaders so only the requested taxonomy is fetched,
 	// instead of firing all four requests on every call.
-	const taxonomyLoaders: Record<string, () => Promise<UnitItem[]|TaxonomyItem[]>> = {
+	const taxonomyLoaders: Record<string, () => Promise<UnitItem[] | TaxonomyItem[]>> = {
 		ingredients: () => getIngredientsTaxonomy(),
 		labels: () => getLabelsTaxonomy(),
 		countries: () => getCountriesTaxonomy(),

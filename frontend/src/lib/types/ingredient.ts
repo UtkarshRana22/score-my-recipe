@@ -85,7 +85,7 @@ export interface Ingredient {
 	quantityValue: number | null;
 	/** Unit of the quantity, as a TaxonomyItem (a real unit, a free-text entry, or the 'item' sentinel) */
 	/** Unit of the quantity, as a UnitItem (a real unit, a free-text entry, or the 'item' sentinel); real units may carry a short `symbol` for display */
-	quantityUnit: UnitItem  | null;
+	quantityUnit: UnitItem | null;
 	/**
 	 * The taxonomy ingredient the score is computed against.
 	 * `null` means "no match yet": the user has to resolve it.

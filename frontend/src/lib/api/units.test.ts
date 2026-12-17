@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { GRAM_UNIT_ID, isGramUnit, unitToApiString } from './units';
 import type { TaxonomyItem } from '$lib/types/ingredient';
-import {unitShortLabel} from './units';
+import { unitShortLabel } from './units';
 /** Build a TaxonomyItem unit. */
 function unit(overrides: Partial<TaxonomyItem> = {}): TaxonomyItem {
 	return { id: 'en:kg', label: 'kg', isInTaxonomy: true, ...overrides };
