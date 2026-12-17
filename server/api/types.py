@@ -1081,7 +1081,7 @@ class GreenScoreRequest(RecipeScoreRequest):
                 "1 disables the check."
             ),
         ),
-    ] = 0.25
+    ] = 0.1
 
 
 class ValidationErrorItem(CamelModel):
