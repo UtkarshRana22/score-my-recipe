@@ -491,6 +491,7 @@ def test_get_units_api_no_ingredient_returns_all(mock_units_and_ingredients):
     ids = [unit["id"] for unit in response.json()["units"]]
     assert ids == ["en:cup", "en:gram", "en:kilogram", "en:litre"]
 
+
 @pytest.mark.parametrize(
     "name, expected",
     [

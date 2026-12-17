@@ -32,7 +32,7 @@
 	import MaterialSymbolsLabelOutline from '@iconify-svelte/material-symbols/label-outline';
 	import MaterialSymbolsBrightnessAlertOutline from '@iconify-svelte/material-symbols/brightness-alert-outline';
 	import type { components } from '../../api-schema';
-	import type { Ingredient, TaxonomyItem, UnitItem } from '$lib/types/ingredient';
+	import type { Ingredient, UnitItem } from '$lib/types/ingredient';
 	import type { IngredientsList } from '$lib/types/ingredientsList';
 	import { isIngredientNotEmpty } from '$lib/types/ingredient';
 	import { getSummaryWarnings, type SummaryWarning } from './recipeSummaryWarnings';
